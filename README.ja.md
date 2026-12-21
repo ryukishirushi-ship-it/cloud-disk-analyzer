@@ -1,46 +1,72 @@
-# Cloud Disk Analyzer（日本語 README）
+<p align="center">
+  <img src="./docs/assets/app-icon.png" width="96" alt="Cloud Disk Analyzer アイコン" />
+</p>
 
-[English README is here (README.md)](./README.md)
+<h1 align="center">Cloud Disk Analyzer（日本語 README）</h1>
 
-**クラウド上の未ダウンロードファイルも、実際にダウンロードすることなく容量を確認・分析できる、ローカルファースト＆プライバシー重視の macOS 向けストレージ分析ツールです。**
+<p align="center">
+  <strong>ローカルストレージだけでなく、クラウド上の未ダウンロードファイルもダウンロードせずに容量確認・分析できる、プライバシー重視の macOS 向けツールです。</strong>
+</p>
 
-macOS の Finder で選択したファイル／フォルダ（未選択時は現在開いているフォルダ）について、「クラウド上の論理容量」と「この Mac に実際に入っている物理ディスク使用量」を並べて表示します。
+<p align="center">
+  <a href="./README.md">English README</a> ·
+  <a href="./ROADMAP.md">ロードマップ</a> ·
+  <a href="./PRIVACY.md">プライバシー方針</a> ·
+  <a href="./SECURITY.md">セキュリティ方針</a> ·
+  <a href="./LICENSE">MIT License</a>
+</p>
 
 ---
 
-## 主な特徴
+## 操作デモ（架空のダミーデータ）
 
-- **ダウンロードを発生させない計測**: `setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_PROCESS, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)` をプロセス全体に設定し、未ダウンロード（`dataless`）ファイルが誤ってダウンロードされることをカーネルレベルで防止します。
-- **論理容量と実使用量の明確な区別**: 論理ファイルサイズ（`st_size`＝クラウド上の容量）と、実際のディスク消費量（`st_blocks * 512`＝この Mac 上の消費量）を分けて表示します。
-- **Finder 連動フローティングバー＆メニューバー**: Finder ウィンドウの下に容量バーを表示します（メニューバー表示も設定で有効化可能）。
-- **CLI モード搭載**: ターミナルから `--print` でタブ区切りの集計結果を出力できます。
-- **完全ローカル・外部通信ゼロ**: ネットワーク通信・テレメトリー・広告・外部依存ライブラリは一切ありません（macOS 標準フレームワークと標準 `libsqlite3` のみ使用）。
-- **取得できない容量は推測しない**: Google ドキュメント系（`.gdoc`/`.gsheet` 等）やサイズ 0 の未ダウンロード項目、アクセス権限がない項目は推測せず、「不明 / 取得不可」として明示します。
+![Cloud Disk Analyzer デモ](./docs/assets/demo.gif)
+
+*画面内のファイル名・フォルダ名・容量はすべて架空のサンプルデータです。*
 
 ---
 
-## 実行例（架空のダミーデータ）
+## 解決できる問題
 
-以下はすべて架空のフォルダ構成・数値による出力例です。
+macOS で **iCloud Drive・Google Drive・Dropbox・OneDrive** を使いながら、大量の動画素材や AI 開発環境を扱っていると、次の問題に直面します：
 
-```text
-$ ./build/CloudDiskAnalyzer --print /tmp/demo-workspace/project-alpha
-/tmp/demo-workspace/project-alpha	cloud=4.2 GB	local=1.1 GB	files=128	cloudOnly=84	unknown=2
-```
+1. **クラウド上にしかないフォルダの容量が分からない**（調べようとすると誤って大容量ダウンロードが始まってしまう）。
+2. **一般的な容量分析ツールでは「クラウド上の論理容量」と「この Mac に実在する占有容量」が混ざる**。
+3. **外部通信やテレメトリー、誤削除リスク** が不安で、大事な同期フォルダに使いにくい。
 
-Finder バーの表示例（架空）：
+Cloud Disk Analyzer は、**外部通信ゼロ・ダウンロードゼロ・完全読み取り専用** で、Finder 操作のまま容量の全体像を即座に可視化します。
 
-```text
-project-alpha　　クラウド 4.2 GB　／　Mac 1.1 GB（不明 2件）　　｜　　Google Drive全体　120 GB　／　Mac 18 GB
-```
+![クラウド容量とローカル容量の比較](./docs/assets/comparison-cloud-vs-local.png)
+
+---
+
+## 既存の容量分析ツールとの違い
+
+| 観点 | 従来の容量分析ツール | Cloud Disk Analyzer |
+| --- | --- | --- |
+| **未ダウンロードファイルの容量** | `0 B` 扱い、または意図せずダウンロードが発生 | **0 B ダウンロードのまま** 論理サイズ（`st_size`）を表示 |
+| **Apple TN3150 非ダウンロード保証** | 未対応のものが多い | `IOPOL_MATERIALIZE_DATALESS_FILES_OFF` + `SF_DATALESS` フォルダ `FTS_SKIP` + `EDEADLK` 分類 |
+| **論理容量と実使用量の区別** | 1つの数値に混在しやすい | **クラウド容量（`st_size`）** と **ローカル実使用量（`st_blocks * 512`）** を常に分離 |
+| **Finder 連携** | 別ウィンドウで毎回スキャン | Finder ウィンドウ直下の軽量フローティングバー＋CLI（`--print`） |
+| **外部通信・テレメトリー** | ツールによりあり | **完全オフライン・テレメトリーゼロ・読み取り専用** |
+| **依存ライブラリ** | 大きなランタイム・多数の依存 | **外部依存ゼロ**（Objective-C + AppKit + OS標準 `libsqlite3` のみ） |
+
+![機能紹介](./docs/assets/feature-overview.png)
+
+---
+
+## スクリーンショット
+
+![Finder フローティングバーのスクリーンショット](./docs/assets/screenshot-finder-bar.png)
 
 ---
 
 ## 対応 OS・クラウドサービス
 
-### 対応 OS
-- **macOS 13 (Ventura) 以降**（Apple Silicon / Intel）
-- ソースからのビルドには Xcode Command Line Tools（`clang`）が必要です
+### 対応 OS・アーキテクチャ
+- **macOS 13 (Ventura) 以降**
+- **Apple Silicon (`arm64`)・Intel Mac (`x86_64`) 両対応**（`./scripts/build.sh --universal` で Universal Binary を生成可能）
+- ソースビルドには Xcode Command Line Tools（`clang`）が必要
 
 ### クラウドサービス対応状況
 
@@ -49,78 +75,117 @@ project-alpha　　クラウド 4.2 GB　／　Mac 1.1 GB（不明 2件）　　
 | **ローカルストレージ (APFS / HFS+)** | 対象外 | 対応 | ボリューム空き容量 | 対応済み |
 | **iCloud Drive** (`~/Library/Mobile Documents/`) | 対応（`SF_DATALESS` + `st_size`） | 対応 | 未実装 | 対応済み（フォルダ・選択単位） |
 | **Google Drive for desktop** (`~/Library/CloudStorage/GoogleDrive-*`) | 対応（通常ファイル） | 対応 | 対応（ローカル `metadata_sqlite_db` を読取専用で参照） | 対応済み（Google Docs 等は不明として計上） |
-| **Dropbox (File Provider)** (`~/Library/CloudStorage/Dropbox*`) | 対応 | 対応 | ローカル `~/.dropbox/info.json` のプラン種別から表示（Basic/Plus/Pro） | 対応済み |
+| **Dropbox (File Provider)** (`~/Library/CloudStorage/Dropbox*`) | 対応 | 対応 | ローカル `~/.dropbox/info.json` からプラン容量を表示（Basic/Plus/Pro） | 対応済み |
 | **OneDrive (File Provider)** (`~/Library/CloudStorage/OneDrive*`) | 対応（File Provider メタデータ経由） | 対応 | 未実装 | 一部対応（容量計測のみ） |
 | **Box / Nextcloud / S3 / その他クラウド API** | 未実装 | ローカル分のみ | 未実装 | 未対応 |
 
-> 注意: 上記で「対応済み」としていないクラウドサービスは未対応です。クラウド API 連携は現在実装しておらず、すべて端末内のファイルシステムメタデータおよびローカルのクライアント DB（読み取り専用）のみを参照します。
+> 上記に記載のないクラウドサービスは未対応です。クラウド API 連携は現在未実装であり、すべて端末内のファイルシステムメタデータとローカル DB（読取専用）のみを参照します。
 
 ---
 
-## インストール方法（ソースからビルド）
+## インストール・アンインストール方法
 
-1. `clang` が未導入の場合は Xcode Command Line Tools をインストールします：
-   ```bash
-   xcode-select --install
-   ```
-2. リポジトリをクローンしてビルドします：
-   ```bash
-   git clone https://github.com/ryukishirushi-ship-it/cloud-disk-analyzer.git
-   cd cloud-disk-analyzer
-   ./scripts/build.sh
-   ```
-3. （任意）`~/Applications` にインストールする場合：
-   ```bash
-   ./scripts/build.sh --install
-   ```
-4. アプリを起動します：
-   ```bash
-   open "build/Cloud Disk Analyzer.app"
-   ```
-   - 初回起動時、Finder の選択項目とウィンドウ位置を取得するため、macOS の「オートメーション」権限の許可が求められます。
-   - メニューバー非表示時に終了したい場合は、アプリをもう一度開くと終了します。
-   - メニューバーアイコンを表示したい場合：
-     ```bash
-     defaults write org.clouddiskanalyzer.app showMenuBar -bool YES
-     ```
+### 方法 1：ソースからビルド（推奨・Gatekeeper 警告なし）
 
-### CLI での使い方
+ご自身の Mac でビルドするため、セキュリティ機能を緩める必要なく安全に起動できます：
 
 ```bash
-# パスを指定して計測（タブ区切り出力）
-./build/CloudDiskAnalyzer --print /path/to/folder
+xcode-select --install   # clang 未導入の場合
+git clone https://github.com/ryukishirushi-ship-it/cloud-disk-analyzer.git
+cd cloud-disk-analyzer
+./scripts/build.sh --install
+```
 
-# 単発サマリー出力（CLI 版）
-./build/cloud-size --print /path/to/folder
+Universal Binary（Apple Silicon + Intel 両対応）をビルドする場合：
+
+```bash
+./scripts/build.sh --universal
+```
+
+### 方法 2：GitHub Releases からのダウンロード
+- 公開済みリリースの `CloudDiskAnalyzer-v0.1.0-macos-universal.zip` と `SHA256SUMS.txt` を取得し、チェックサムを検証してください：
+  ```bash
+  shasum -a 256 -c SHA256SUMS.txt
+  ```
+- **Gatekeeper に関する注意**: v0.1.0 の配布アーカイブはアドホック署名（Apple 公証未取得）です。macOS のセキュリティ機能を無効化する手順は推奨していないため、警告が出る場合は **方法 1（ソースからビルド）** をご利用ください。
+
+### アンインストール
+
+```bash
+./scripts/build.sh --uninstall
 ```
 
 ---
 
-## セキュリティ・プライバシー設計方針
+## 基本的な使用方法
 
-- **ローカル完結**: すべての分析は端末内で完結し、ファイル名・フォルダ構成・容量を外部に送信しません。
-- **ネットワーク通信なし**: HTTP/HTTPS などの外部通信処理は一切含まれていません。
-- **読み取り専用**: ファイルの削除・移動・改変は一切行いません。ローカル SQLite DB も `SQLITE_OPEN_READONLY` で参照します。
-- **シンボリックリンク非追従**: `FTS_PHYSICAL | FTS_NOCHDIR` により、対象フォルダ外のファイルへ意図せず辿りません。
-- **ダウンロード抑止の強制**: `IOPOL_MATERIALIZE_DATALESS_FILES_OFF` の設定に失敗した場合は、ファイルを一切読まずに即終了します。
+### Finder 連動（GUI）
+1. `Cloud Disk Analyzer.app` を起動します（`open "$HOME/Applications/Cloud Disk Analyzer.app"`）。
+2. 初回のみ macOS の「オートメーション（Finder 制御）」許可が求められるため許可します。
+3. Finder でファイルやフォルダを選択すると、ウィンドウの下にクラウド容量とローカル占有容量が表示されます。
+4. メニューバーにも表示したい場合：
+   ```bash
+   defaults write org.clouddiskanalyzer.app showMenuBar -bool YES
+   ```
+5. メニューバー非表示時に終了したい場合は、アプリをもう一度開きます。
 
-詳細は [PRIVACY.md](./PRIVACY.md) および [SECURITY.md](./SECURITY.md) を参照してください。
+### ターミナル（CLI）
+
+```bash
+# タブ区切り出力（架空のパス例）
+./build/CloudDiskAnalyzer --print /tmp/demo-workspace/project-alpha
+
+# 単発サマリー出力
+./build/cloud-size --print /tmp/demo-workspace/project-alpha
+```
+
+---
+
+## プライバシー・セキュリティ方針
+
+- **外部通信ゼロ**: ネットワーク処理コードを一切含みません（`otool -L` でも通信系フレームワーク未リンクを自動検証）。
+- **フェイルクローズの非ダウンロード保証**: 起動時に `IOPOL_MATERIALIZE_DATALESS_FILES_OFF` を設定し、失敗した場合はファイルを一切読まず終了します。
+- **シンボリックリンク非追従**: `FTS_PHYSICAL | FTS_NOCHDIR` により対象外のディレクトリへ脱出しません。
+- **`SF_DATALESS` フォルダ不進入**: 未ダウンロードフォルダは `FTS_SKIP` で進入せず、`EDEADLK` も未ダウンロードとして分類します。
+- **完全読み取り専用**: ファイルの削除・移動・改変は一切行いません。ローカル DB も `SQLITE_OPEN_READONLY` で参照します。
+- **推測しない表示**: 容量が取得できない項目（`.gdoc` 等・0B スタブ・権限不足フォルダ）は `unknown`（不明）として明示します。
+
+詳細は [PRIVACY.md](./PRIVACY.md)・[SECURITY.md](./SECURITY.md) をご覧ください。
+
+---
+
+## 技術構成
+
+- **言語**: Objective-C（`src/CloudDiskAnalyzer.m`, `src/cloud-size.m`）
+- **使用フレームワーク**: `AppKit`, POSIX `fts(3)`, `setiopolicy_np`, OS標準 `libsqlite3`
+- **外部依存**: なし（0 件）
+- **CI・品質保証**: GitHub Actions による macOS ビルド（`clang -Wall -Wextra`）・隔離テスト（`tests/run_tests.sh`）・静的プライバシー監査（`scripts/security_audit.sh`）・Gitleaks 全履歴スキャン
+
+---
+
+## ロードマップ（v0.2 以降・未実装）
+
+- ローカル SQLite によるスナップショット保存＆時系列 **Diff**（前回から増えたフォルダを特定）
+- 外部開発者もルールを追加できる宣言型 **AI開発・動画編集キャッシュ分類**（読み取り専用・9分類安全判定）
+- APFS クローン・ハードリンク・Purgeable Space の整合性表示
+- Apple Developer ID 署名・公証および Homebrew 配布対応
+
+詳細は [ROADMAP.md](./ROADMAP.md) を参照してください。
 
 ---
 
 ## 既知の制限事項
 
-- **macOS 専用**: macOS 固有 API（`setiopolicy_np`, `SF_DATALESS`, AppKit, AppleEvents）を使用しているため、Windows / Linux には対応していません。
-- **Google Workspace 形式ファイル**（`.gdoc`, `.gsheet`, `.gslides` 等）はサーバー上のドキュメントでありローカルに実バイト数を持たないため、`unknown`（不明）として計上します。
-- **0 バイトの未ダウンロードスタブ**: 一部の File Provider 項目で `st_size == 0` となる場合、0 B と誤認せず `unknown`（不明）として扱います。
-- **Finder 選択上限**: 応答性を保つため、Finder の同時選択は最大 300 項目までを計測します。
-- **iCloud Drive 全体の自動計測**: 負荷を抑えるため、`~/Library/Mobile Documents/` 全体の自動集計は行わず、選択したフォルダ単位で計測します。
-- **ローカル DB スキーマ変更**: Google Drive の契約容量表示はローカル `DriveFS` SQLite の構造に依存するため、Google 側の仕様変更で取得できなくなる場合があります（その場合は非表示になります）。
-- **アドホック署名**: ソースビルド時はアドホック署名となるため、初回実行時に macOS のセキュリティ確認が出る場合があります。
+- **macOS 専用**（macOS 固有 API に依存するため Windows / Linux は未対応）
+- **Google Workspace 形式ファイル**（`.gdoc`, `.gsheet`, `.gslides` 等）はローカルに実バイト数を持たないため `unknown` 計上
+- **0 バイトの未ダウンロードスタブ** は `0 B` と誤認せず `unknown` として計上
+- **Finder 同時選択上限**: 応答性維持のため最大 300 項目までを計測
+- **iCloud Drive 全体の自動計測** は負荷回避のため無効（フォルダ単位で選択して計測）
+- **ローカル DB スキーマ依存**: Google Drive 側の仕様変更で契約容量が取得できなくなった場合は自動で非表示になります
 
 ---
 
 ## コントリビュート・ライセンス
 
-- 改善提案や Pull Request は歓迎します。事前に [CONTRIBUTING.md](./CONTRIBUTING.md) をご確認ください。
+- バグ報告や改善提案は歓迎します。[CONTRIBUTING.md](./CONTRIBUTING.md) と [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) をご確認ください。
 - ライセンスは [MIT License](./LICENSE) です。

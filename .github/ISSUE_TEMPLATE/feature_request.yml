@@ -1,0 +1,28 @@
+name: Feature Request
+description: Suggest a new feature, cloud provider support, or cache detection rule
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What storage or cloud analysis problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working while preserving local-first privacy and zero-download behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy & Safety checklist
+      options:
+        - label: This feature does not require sending user filenames or paths to external servers
+          required: true
+        - label: This feature does not trigger unintended cloud file downloads
+          required: true

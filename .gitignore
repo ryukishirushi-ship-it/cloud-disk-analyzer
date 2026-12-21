@@ -1,5 +1,6 @@
-# Build artifacts
+# Build & release artifacts
 build/
+dist/
 *.app/
 *.dSYM/
 *.o
