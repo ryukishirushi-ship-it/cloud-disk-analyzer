@@ -1,0 +1,39 @@
+# Build artifacts
+build/
+*.app/
+*.dSYM/
+*.o
+*.out
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+
+# Logs, caches, and databases
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+.cache/
+
+# Editor / IDE / AI workspace artifacts
+.vscode/
+.idea/
+.claude/
+.codex/
+.cursor/
+*.swp
+*.swo

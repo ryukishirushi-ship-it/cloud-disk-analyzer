@@ -1,0 +1,23 @@
+title = "Cloud Disk Analyzer Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hardcoded-macos-home-path"
+description = "Hardcoded macOS user home path"
+regex = '''/Users/[A-Za-z0-9._-]+/'''
+tags = ["privacy", "path"]
+
+[[rules]]
+id = "tailscale-cgnat-ip"
+description = "Possible Tailscale CGNAT IP address"
+regex = '''\b100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'''
+tags = ["privacy", "network"]
+
+[allowlist]
+description = "Allow synthetic documentation examples and audit script patterns"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^scripts/security_audit\.sh$''',
+]
