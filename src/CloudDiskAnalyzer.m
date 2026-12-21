@@ -110,6 +110,15 @@ static Usage measurePath(NSString *path) {
         FTSENT *e = fts_read(tree);
         if (!e) { if (errno) u.unknown++; break; }
         switch (e->fts_info) {
+            case FTS_D: {
+                // Apple TN3150: Do not descend into dataless (undownloaded) directories
+                if (e->fts_statp && (e->fts_statp->st_flags & SF_DATALESS) != 0) {
+                    u.cloudOnly++;
+                    u.unknown++;
+                    fts_set(tree, e, FTS_SKIP);
+                }
+                break;
+            }
             case FTS_F: {
                 const struct stat *st = e->fts_statp;
                 BOOL dataless = (st->st_flags & SF_DATALESS) != 0;
@@ -123,6 +132,7 @@ static Usage measurePath(NSString *path) {
                 break;
             }
             case FTS_DNR: case FTS_ERR: case FTS_NS:
+                if (e->fts_errno == EDEADLK) u.cloudOnly++;
                 u.unknown++;
                 break;
             default:

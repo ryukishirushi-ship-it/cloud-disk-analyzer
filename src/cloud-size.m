@@ -25,6 +25,15 @@ static NSString *measure(char *path) {
                 break;
             }
             switch (item->fts_info) {
+                case FTS_D: {
+                    // Apple TN3150: Do not descend into dataless (undownloaded) directories
+                    if (item->fts_statp && (item->fts_statp->st_flags & SF_DATALESS) != 0) {
+                        cloudOnly++;
+                        unavailable++;
+                        fts_set(tree, item, FTS_SKIP);
+                    }
+                    break;
+                }
                 case FTS_F: {
                     NSString *name = [NSFileManager.defaultManager
                         stringWithFileSystemRepresentation:item->fts_name length:item->fts_namelen];
@@ -49,6 +58,7 @@ static NSString *measure(char *path) {
                 case FTS_SL:
                 case FTS_SLNONE:
                 case FTS_DEFAULT:
+                    if (item->fts_errno == EDEADLK) cloudOnly++;
                     unavailable++;
                     break;
             }
